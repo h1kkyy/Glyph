@@ -1,31 +1,27 @@
 <div align="center">
 
-<img src="glyph-mark.png" width="72" alt="">
+<img src="docs/glyph-mark.png" width="60" alt="">
 
 # Glyph
 
 **Управляйте Windows жестами мыши**
 
-Переключайте треки, открывайте приложения и сворачивайте окна одним движением.
+**[Скачать Glyph.exe](https://github.com/h1kkyy/Glyph/releases/latest/download/Glyph.exe)** · Windows x64 · Без установки
 
-**[Скачать Glyph.exe для Windows x64](https://github.com/h1kkyy/Glyph/releases/latest/download/Glyph.exe)** · [Все версии](https://github.com/h1kkyy/Glyph/releases) · [English](#english)
+**Русский** · [English](docs/README.en.md)
 
-Без установки · Русский и английский интерфейс
-
-<img src="swipes.png" width="860" alt="В Glyph движениям влево и вправо назначено переключение треков">
+<img src="docs/swipes.png" width="860" alt="Движение вправо переключает трек">
 
 </div>
 
+В Glyph вы сами выбираете, что делает каждый жест. Например, пока читаете статью, можно провести мышью вправо, чтобы сменить трек, или нарисовать круг, чтобы открыть любимое приложение. Выберите один из 15 готовых жестов или нарисуйте свой.
+
 ## Первый жест
 
-1. Запустите **Glyph.exe** и выберите язык.
-2. В разделе **Медиа** нажмите **Следующее**, затем **Вправо**.
-3. Включите музыку. Удерживая **Ctrl + левый Alt**, зажмите левую кнопку мыши, проведите вправо и отпустите кнопку. Плеер переключится на следующий трек.
+1. Запустите **Glyph.exe** и выберите **Русский**.
+2. В разделе **Медиа** выберите **Следующее**, затем нажмите **Вправо**.
+3. Включите музыку. Удерживая <kbd>Ctrl</kbd> + <kbd>левый Alt</kbd>, зажмите левую кнопку мыши и проведите вправо. Отпустите кнопку, чтобы переключить трек.
 
-## English
+## Разработчики
 
-[Download Glyph for Windows x64](https://github.com/h1kkyy/Glyph/releases/latest/download/Glyph.exe) and run it without installation. Choose **English** and assign the next track action to a rightward stroke. Hold **Ctrl + left Alt**, drag right with the left mouse button and release it to skip a track.
-
----
-
-[Сообщить об ошибке / Report a bug](https://github.com/h1kkyy/Glyph/issues) · [@h1kkyy](https://github.com/h1kkyy)
+[@h1kkyy](https://github.com/h1kkyy) · [@W1ntryy](https://github.com/W1ntryy)
