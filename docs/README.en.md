@@ -14,7 +14,7 @@
 
 </div>
 
-Glyph lets you assign actions to mouse movements. A swipe to the right can skip a track while you’re reading, and a circle can open your favorite app. Choose one of 15 gestures or draw your own.
+Glyph lets you control Windows with simple mouse gestures. Swipe right to skip a song, draw a circle to launch your favorite app, or create your own shortcuts. Choose from 15 built-in gestures or draw your own.
 
 ## Your first gesture
 
