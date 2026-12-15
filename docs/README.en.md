@@ -21,7 +21,3 @@ Glyph lets you assign actions to mouse movements. A swipe to the right can skip 
 1. Run **Glyph.exe** and choose **English**.
 2. Under **Media**, select **Next track**, then click **Right**.
 3. Play some music. Hold <kbd>Ctrl</kbd> + <kbd>Left Alt</kbd>, drag to the right with the left mouse button and release it to skip to the next track.
-
-## Developers
-
-[@h1kkyy](https://github.com/h1kkyy) · [@W1ntryy](https://github.com/W1ntryy)
