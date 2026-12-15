@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+*.spec
+/build/
+/dist/
+vendor/
+*.log
+gestures.json
+.env
+.vscode/
+.idea/
