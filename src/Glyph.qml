@@ -503,6 +503,31 @@ ApplicationWindow {
                                 GlyphButton { objectName: "newFigure"; text: window.t("＋ Своя фигура"); primary: true; onClicked: figureDialog.open() }
                             }
                             Rule {}
+                            Menu {
+                                id: customActions
+                                objectName: "customActions"
+                                property string figureName
+                                width: 184
+                                padding: 5
+                                margins: 8
+                                modal: true
+                                background: Rectangle {
+                                    color: window.panel
+                                    border.color: window.theme.selectionLine
+                                    radius: 11
+                                }
+                                MenuItem {
+                                    objectName: "removeBinding"
+                                    text: window.t("Снять назначение")
+                                    onTriggered: backend.unassign(customActions.figureName)
+                                }
+                                MenuItem {
+                                    objectName: "removeShape"
+                                    text: window.t("Удалить фигуру")
+                                    palette.buttonText: "#ffb5bc"
+                                    onTriggered: backend.deleteFigure(customActions.figureName)
+                                }
+                            }
                             GridView {
                                 id: figureGrid
                                 objectName: "figureGrid"
@@ -586,20 +611,44 @@ ApplicationWindow {
                                             }
                                         }
                                     }
-                                    GlyphButton {
-                                        visible: tile.modelData.custom
-                                        text: window.t("Удалить")
-                                        quiet: true
-                                        danger: true
-                                        font.pixelSize: 11
-                                        implicitHeight: 30
+                                    Button {
+                                        id: helpButton
+                                        objectName: "help-" + tile.name
                                         anchors.top: parent.top
                                         anchors.left: parent.left
-                                        anchors.margins: 8
-                                        onClicked: backend.deleteFigure(tile.name)
+                                        anchors.margins: 9
+                                        width: 32; height: 32
+                                        padding: 0
+                                        hoverEnabled: true
+                                        highlighted: hovered || visualFocus
+                                        Accessible.name: window.t("Как нарисовать жест") + " · " + tile.label
+                                        ToolTip.delay: 600
+                                        ToolTip.visible: hovered && !demo.visible
+                                        ToolTip.text: window.t("Как нарисовать жест")
+                                        background: Item {
+                                            Rectangle {
+                                                anchors.centerIn: parent
+                                                width: 20; height: 20; radius: 10
+                                                border.color: helpButton.highlighted ? window.accent : window.muted
+                                                color: helpButton.highlighted ? window.accent : "transparent"
+                                                Behavior on color { ColorAnimation { duration: 120 } }
+                                            }
+                                        }
+                                        contentItem: Text {
+                                            text: "?"
+                                            font.pixelSize: 13
+                                            font.weight: Font.DemiBold
+                                            horizontalAlignment: Text.AlignHCenter
+                                            verticalAlignment: Text.AlignVCenter
+                                            color: helpButton.highlighted ? window.theme.onAccent : window.muted
+                                            Behavior on color { ColorAnimation { duration: 120 } }
+                                        }
+                                        onClicked: demo.showStroke(tile.name, tile.label)
                                     }
                                     GlyphButton {
-                                        visible: tile.bindingName !== ""
+                                        id: removeButton
+                                        objectName: "remove-" + tile.name
+                                        visible: tile.modelData.custom || tile.bindingName !== ""
                                         text: "×"
                                         quiet: true
                                         danger: true
@@ -607,8 +656,22 @@ ApplicationWindow {
                                         anchors.top: parent.top
                                         anchors.right: parent.right
                                         anchors.margins: 8
-                                        Accessible.name: window.t("Снять назначение")
-                                        onClicked: backend.unassign(tile.name)
+                                        Accessible.name: !tile.modelData.custom ? window.t("Снять назначение")
+                                            : tile.bindingName ? window.t("Снять назначение") + " / " + window.t("Удалить фигуру")
+                                                               : window.t("Удалить фигуру")
+                                        ToolTip.delay: 600
+                                        ToolTip.visible: hovered && !customActions.visible
+                                        ToolTip.text: Accessible.name
+                                        onClicked: {
+                                            if (!tile.modelData.custom) {
+                                                backend.unassign(tile.name);
+                                            } else if (!tile.bindingName) {
+                                                backend.deleteFigure(tile.name);
+                                            } else {
+                                                customActions.figureName = tile.name;
+                                                customActions.popup(removeButton, width - customActions.width, height);
+                                            }
+                                        }
                                     }
                                 }
                             }
@@ -1300,6 +1363,196 @@ ApplicationWindow {
                 }
             }
             GlyphButton { objectName: "finishGuide"; text: window.t("Понятно"); primary: true; Layout.alignment: Qt.AlignRight; onClicked: guideDialog.close() }
+        }
+    }
+
+    GlyphPopup {
+        id: demo
+        objectName: "gestureDemo"
+        width: 470
+        closePolicy: Popup.CloseOnEscape | Popup.CloseOnPressOutside
+        property string label: ""
+        property var stroke: ({trace: [], swipe: false})
+        readonly property var points: stroke.trace
+        readonly property real distance: points.length ? points[points.length - 1][2] : 0
+        property real progress: 0
+
+        function showStroke(name, title) {
+            label = title;
+            stroke = backend.demoStroke(name);
+            progress = 0;
+            trail.opacity = 1;
+            open();
+            guide.requestPaint();
+            trail.requestPaint();
+        }
+
+        onAboutToShow: backend.setFigureEditing(true)
+        onOpened: playback.start()
+        onAboutToHide: playback.stop()
+        onClosed: backend.setFigureEditing(false)
+        onProgressChanged: trail.requestPaint()
+
+        Connections {
+            target: window
+            function onVisibilityChanged() {
+                if (demo.visible && (!window.visible || window.visibility === Window.Minimized))
+                    demo.close();
+            }
+        }
+
+        SequentialAnimation {
+            id: playback
+            loops: Animation.Infinite
+            PropertyAction { target: demo; property: "progress"; value: 0 }
+            PropertyAction { target: trail; property: "opacity"; value: 1 }
+            PauseAnimation { duration: 420 }
+            NumberAnimation {
+                target: demo; property: "progress"; from: 0; to: 1
+                duration: Math.min(5000, 800 + demo.distance * 2.8)
+                easing.type: Easing.InOutSine
+            }
+            PauseAnimation { duration: 880 }
+            NumberAnimation { target: trail; property: "opacity"; to: 0; duration: 240 }
+        }
+
+        contentItem: ColumnLayout {
+            spacing: 14
+            RowLayout {
+                Layout.fillWidth: true
+                SectionTitle {
+                    text: demo.label
+                    textFormat: Text.PlainText
+                    font.pixelSize: 22
+                    Layout.fillWidth: true
+                    elide: Text.ElideRight
+                }
+                GlyphButton {
+                    objectName: "closeDemo"
+                    text: "×"
+                    font.pixelSize: 19
+                    quiet: true
+                    implicitHeight: 32
+                    Accessible.name: window.t("Закрыть")
+                    onClicked: demo.close()
+                }
+            }
+            SmallText {
+                Layout.topMargin: -10
+                Layout.fillWidth: true
+                wrapMode: Text.WordWrap
+                text: demo.stroke.swipe
+                    ? window.t("Начни с точки и проведи прямую без наконечника.")
+                    : window.t("Начни с точки и обведи контур одним движением.")
+            }
+            Rectangle {
+                Layout.fillWidth: true
+                implicitHeight: 268
+                radius: 13
+                color: window.theme.input
+                border.color: window.line
+                Canvas {
+                    id: guide
+                    anchors.fill: parent
+                    onPaint: {
+                        const pts = demo.points;
+                        if (!pts.length) return;
+                        const ctx = getContext("2d");
+                        ctx.reset();
+                        ctx.translate(width / 2, height / 2);
+                        ctx.fillStyle = window.line;
+                        for (let x = -192; x <= 192; x += 24)
+                            for (let y = -120; y <= 120; y += 24)
+                                ctx.fillRect(x - 1, y - 1, 2, 2);
+                        ctx.lineJoin = "round";
+                        ctx.lineCap = "round";
+                        ctx.lineWidth = 4;
+                        ctx.strokeStyle = window.accent;
+                        ctx.globalAlpha = 0.22;
+                        ctx.beginPath();
+                        ctx.moveTo(pts[0][0], pts[0][1]);
+                        for (let i = 1; i < pts.length; ++i)
+                            ctx.lineTo(pts[i][0], pts[i][1]);
+                        ctx.stroke();
+                        ctx.globalAlpha = 1;
+                        ctx.lineWidth = 1.5;
+                        ctx.beginPath();
+                        ctx.arc(pts[0][0], pts[0][1], 8, 0, 2 * Math.PI);
+                        ctx.fillStyle = window.theme.input;
+                        ctx.fill();
+                        ctx.stroke();
+                    }
+                }
+                Canvas {
+                    id: trail
+                    objectName: "demoTrail"
+                    anchors.fill: parent
+                    onPaint: {
+                        const pts = demo.points;
+                        if (!pts.length) return;
+                        const ctx = getContext("2d");
+                        ctx.reset();
+                        ctx.translate(width / 2, height / 2);
+                        ctx.lineWidth = 4;
+                        ctx.lineJoin = "round";
+                        ctx.lineCap = "round";
+                        ctx.strokeStyle = window.accent;
+                        const end = demo.distance * demo.progress;
+                        let x = pts[0][0], y = pts[0][1];
+                        ctx.beginPath();
+                        ctx.moveTo(x, y);
+                        for (let i = 1; i < pts.length; ++i) {
+                            const a = pts[i - 1], b = pts[i];
+                            const f = Math.min(1, (end - a[2]) / (b[2] - a[2]));
+                            x = a[0] + f * (b[0] - a[0]);
+                            y = a[1] + f * (b[1] - a[1]);
+                            ctx.lineTo(x, y);
+                            if (end <= b[2]) break;
+                        }
+                        ctx.stroke();
+                        ctx.fillStyle = window.accent;
+                        ctx.globalAlpha = 0.2;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 15, 0, 2 * Math.PI);
+                        ctx.fill();
+                        ctx.globalAlpha = 1;
+                        ctx.fillStyle = window.ink;
+                        ctx.beginPath();
+                        ctx.arc(x, y, 6, 0, 2 * Math.PI);
+                        ctx.fill();
+                    }
+                }
+            }
+            RowLayout {
+                Layout.fillWidth: true
+                spacing: 14
+                GlyphButton {
+                    objectName: "pauseDemo"
+                    enabled: demo.opened
+                    text: playback.paused ? window.t("Продолжить") : window.t("Пауза")
+                    Layout.preferredWidth: 112
+                    onClicked: playback.paused ? playback.resume() : playback.pause()
+                }
+                Rectangle {
+                    Layout.fillWidth: true
+                    implicitHeight: 4
+                    color: window.line
+                    radius: 2
+                    Rectangle {
+                        height: parent.height
+                        width: parent.width * demo.progress
+                        radius: 2
+                        color: window.accent
+                    }
+                }
+                GlyphButton {
+                    objectName: "replayDemo"
+                    enabled: demo.opened
+                    text: window.t("Повторить")
+                    primary: true
+                    onClicked: playback.restart()
+                }
+            }
         }
     }
 

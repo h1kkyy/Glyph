@@ -1,5 +1,6 @@
 import ctypes
 import faulthandler
+import math
 import os
 from pathlib import Path
 import sys
@@ -24,6 +25,7 @@ from glyph import (
     ACTIONS,
     APP_DIR,
     DEFAULT_THEME,
+    DIRECTIONS,
     EXTRA_KEYS,
     FLOAT_ERROR,
     ICON_PATH,
@@ -40,6 +42,7 @@ from glyph import (
     profile_dir,
     program_key,
     program_windows,
+    template_points,
 )
 
 
@@ -347,6 +350,21 @@ class GlyphControls(QObject):
             path = gesture_outline(points, 32, 32, 40)
             figures.append({"name": name, "custom": custom, "path": [coordinate for pair in path for coordinate in pair]})
         return figures
+
+    @Slot(str, result="QVariantMap")
+    def demoStroke(self, name):
+        # Use the actual stroke, without the arrowheads used on the cards.
+        points = self.app.custom_figures.get(name)
+        if points is None:
+            points = template_points(name)
+        path = gesture_outline(points, 0, 0, 200)
+        # Animate by distance so sparse corners and dense curves move at the same speed.
+        trace = [[*path[0], 0.0]]
+        for start, end in zip(path, path[1:]):
+            length = math.dist(start, end)
+            if length:
+                trace.append([*end, trace[-1][2] + length])
+        return {"trace": trace, "swipe": name in DIRECTIONS}
 
     @Property(str, notify=bindingsChanged)
     def selectedAction(self):

@@ -1,4 +1,4 @@
-# Glyph 1.0
+# Glyph 1.1
 
 ## Сборка · Windows x64
 
